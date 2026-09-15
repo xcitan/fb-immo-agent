@@ -303,8 +303,8 @@ async def zaehle_bilder_auf_seite(page) -> int:
         () => {
             const main = document.querySelector('[role="main"]') || document.body;
 
-            // 1) Thumbnail-Buttons zählen — eindeutiger Indikator pro Foto.
-            const THUMB_PREFIXES = ['Miniaturbild', 'Thumbnail'];
+            // 1) Thumbnail-Buttons mit locale-spezifischen aria-labels zählen.
+            const THUMB_PREFIXES = ['Miniaturbild', 'Thumbnail', 'Thumbnail image'];
             const thumbIndices = new Set();
             for (const el of main.querySelectorAll('[aria-label][role="button"]')) {
                 const label = el.getAttribute('aria-label') || '';
@@ -318,32 +318,42 @@ async def zaehle_bilder_auf_seite(page) -> int:
             }
             if (thumbIndices.size > 0) return thumbIndices.size;
 
-            // 2) Fallback: 1-Foto-Listing ohne Strip — Produktfoto über alt-Prefix.
-            const PHOTO_PREFIXES = ['Produktfoto von', 'Product photo of'];
-            const seen = new Set();
+            // 2) Fallback: Produktfotos über alt-Prefix (auch mehrere wenn vorhanden).
+            const PHOTO_PREFIXES = ['Produktfoto von', 'Product photo of', 'Foto von', 'Photo of'];
+            const seenAlt = new Set();
             for (const img of main.querySelectorAll('img')) {
                 const alt = img.alt || '';
                 if (!PHOTO_PREFIXES.some(p => alt.startsWith(p))) continue;
                 const src = (img.src || img.getAttribute('data-src') || '').split('?')[0];
-                if (src) seen.add(src);
+                if (src) seenAlt.add(src);
             }
-            return seen.size;
+            if (seenAlt.size > 0) return seenAlt.size;
+
+            // 3) Letzter Ausweg: alle <img> in [role="button"] im Hauptbereich zählen.
+            // Jeder Thumbnail-Button enthält genau ein Listing-Foto — locale-unabhängig.
+            const seenBtn = new Set();
+            for (const img of main.querySelectorAll('[role="button"] img')) {
+                const src = (img.src || img.getAttribute('data-src') || '').split('?')[0];
+                if (src && !src.startsWith('data:')) seenBtn.add(src);
+            }
+            return seenBtn.size;
         }
     """
     count = await page.evaluate(js_count)
 
-    # If still 0, wait up to 5 s for a *thumbnail-specific* button to appear,
-    # then re-count.  The broad [role="button"] selector fires immediately on
-    # any FB page (navigation, message buttons etc.) so we use wait_for_function
-    # with the same prefix check to avoid a false early return.
+    # If still 0, wait up to 5 s for any listing image to appear, then re-count.
+    # The wait checks for thumbnail-specific buttons first (locale-specific), then
+    # falls back to any img inside a button in the main area (locale-agnostic).
     if count == 0:
         try:
             await page.wait_for_function(
                 """() => {
                     const main = document.querySelector('[role="main"]') || document.body;
                     const PREFIXES = ['Miniaturbild ', 'Thumbnail '];
-                    return [...main.querySelectorAll('[aria-label][role="button"]')]
-                        .some(el => PREFIXES.some(p => (el.getAttribute('aria-label') || '').startsWith(p)));
+                    if ([...main.querySelectorAll('[aria-label][role="button"]')]
+                            .some(el => PREFIXES.some(p => (el.getAttribute('aria-label') || '').startsWith(p))))
+                        return true;
+                    return main.querySelectorAll('[role="button"] img').length > 0;
                 }""",
                 timeout=5000,
             )
