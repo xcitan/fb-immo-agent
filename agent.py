@@ -1266,7 +1266,7 @@ async def cmd_rescore():
     print(f"\n✓ Neubewertung abgeschlossen: {anz} Inserate, {filter_} gefiltert, {treffer} Treffer.")
 
 
-async def cmd_recheck_bilder():
+async def cmd_refetch():
     """
     Öffnet Detailseiten für alle Inserate die als 'zu_wenig_bilder' gefiltert
     wurden, aktualisiert bilder_anzahl mit der korrigierten Zählung und führt
@@ -1456,8 +1456,8 @@ Verwendung:
                                          (Fallback wenn kein Display verfügbar)
   python3 agent.py --reset             — Datenbank leeren (neu scrapen beim nächsten Lauf)
   python3 agent.py --rescore           — Alle DB-Inserate mit aktuellen Kriterien neu bewerten
-  python3 agent.py --recheck-bilder    — Bilderzahl für 'zu_wenig_bilder'-Inserate neu scrapen
-                                         und danach komplett neu bewerten (inkl. LLM + Telegram)
+  python3 agent.py --refetch            — Gefilterte Inserate komplett neu laden (Browser) und
+                                         neu bewerten (inkl. LLM + Telegram)
   python3 agent.py --help              — Diese Hilfe
 
 Auto-Login (empfohlen):
@@ -1490,8 +1490,8 @@ if __name__ == "__main__":
         cmd_reset()
     elif "--rescore" in sys.argv:
         asyncio.run(cmd_rescore())
-    elif "--recheck-bilder" in sys.argv:
-        asyncio.run(cmd_recheck_bilder())
+    elif "--refetch" in sys.argv:
+        asyncio.run(cmd_refetch())
     else:
         cfg = lade_config()
         asyncio.run(agent_lauf(cfg))
