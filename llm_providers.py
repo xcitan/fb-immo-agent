@@ -92,6 +92,8 @@ Sei kritisch. Setze score >= 7 NUR wenn das Inserat wirklich überzeugt."""
 
     def _parse_antwort(self, text: str) -> dict:
         """Parst LLM-Antwort und füllt fehlende Felder mit Defaults auf."""
+        # Strip <think>...</think> blocks that qwen3 may prepend even in json mode
+        text = re.sub(r'<think>.*?</think>', '', text, flags=re.DOTALL).strip()
         data = None
         try:
             data = json.loads(text)

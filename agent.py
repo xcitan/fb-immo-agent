@@ -1049,8 +1049,8 @@ async def agent_lauf(cfg: dict):
                     inserat["beschreibung"] = detail
                 inserat["bilder_anzahl"] = bilder_anzahl
             except Exception as e:
-                log.warning("Detail-Scraping fehlgeschlagen: %s", e)
-                inserat["bilder_anzahl"] = 0
+                log.warning("Detail-Scraping fehlgeschlagen: %s — bilder_anzahl bleibt unbekannt", e)
+                inserat["bilder_anzahl"] = None
 
             # ── Pre-LLM Filter nochmal (jetzt mit Bilderzahl) ──
             grund = _filter_pre_llm(inserat, hart)
