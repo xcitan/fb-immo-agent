@@ -890,7 +890,25 @@ def _md_escape(s: str) -> str:
     return s.replace("_", "\\_").replace("*", "\\*").replace("[", "\\[").replace("`", "\\`")
 
 
-async def sende_benachrichtigung(inserat: dict, provider_name: str):
+def _provider_label(cfg: dict) -> str:
+    """z.B. "ollama (qwen3:14b)" — Provider plus konfiguriertes Modell."""
+    llm_cfg  = cfg.get("llm", {})
+    provider = llm_cfg.get("provider", "ollama")
+    model    = llm_cfg.get(provider, {}).get("model")
+    return f"{provider} ({model})" if model else provider
+
+
+def _preis_eur_str(preis_php: int | None, php_pro_eur: float) -> str:
+    """PHP-Betrag → "≈ 12.345 €" (deutsche Tausenderpunkte), leer wenn unbekannt."""
+    if not preis_php or php_pro_eur <= 0:
+        return ""
+    eur = round(preis_php / php_pro_eur)
+    return f"≈ {eur:,} €".replace(",", ".")
+
+
+async def sende_benachrichtigung(inserat: dict, cfg: dict):
+    provider_name = _provider_label(cfg)
+    php_pro_eur   = float(cfg.get("waehrung", {}).get("php_pro_eur", 65.0))
     bot     = telegram.Bot(token=os.environ["TELEGRAM_BOT_TOKEN"])
     chat_id = os.environ["TELEGRAM_CHAT_ID"]
     score   = int(inserat.get("llm_score", 0))
@@ -906,11 +924,15 @@ async def sende_benachrichtigung(inserat: dict, provider_name: str):
     flaggen       = inserat.get("rote_flaggen") or []
     flaggen_str   = ("\n⚠ " + ", ".join(_md_escape(f) for f in flaggen)) if flaggen else ""
     summary       = inserat.get("zusammenfassung_de") or inserat.get("llm_begruendung", "")
+    preis_str     = inserat.get("preis") or "Preis unbekannt"
+    eur_str       = _preis_eur_str(inserat.get("preis_php"), php_pro_eur)
+    if eur_str:
+        preis_str = f"{preis_str} ({eur_str})"
 
     nachricht = (
         f"🏠 *Neues Immobilienangebot*\n\n"
         f"*{_md_escape(inserat.get('titel', 'Kein Titel'))}*\n"
-        f"💰 {_md_escape(inserat.get('preis', 'Preis unbekannt'))}\n"
+        f"💰 {_md_escape(preis_str)}\n"
         f"📍 {_md_escape(ort_card)}  (Suche: {_md_escape(inserat.get('region', '?'))})\n"
         f"🏷 {_md_escape(typ)} · {_md_escape(flaeche_str)} · {_md_escape(bilder_str)} · Meerblick: {_md_escape(meerblick)}\n\n"
         f"*Bewertung: {score}/10* via {provider_name}\n"
@@ -1089,7 +1111,7 @@ async def agent_lauf(cfg: dict):
             if inserat["llm_score"] >= score_schwelle:
                 gesamt_treffer += 1
                 try:
-                    await sende_benachrichtigung(inserat, provider_name)
+                    await sende_benachrichtigung(inserat, cfg)
                 except Exception as e:
                     log.warning("Telegram-Benachrichtigung fehlgeschlagen: %s", e)
 
@@ -1256,7 +1278,7 @@ async def cmd_rescore():
         if score >= score_schwelle:
             treffer += 1
             try:
-                await sende_benachrichtigung(inserat, provider_name)
+                await sende_benachrichtigung(inserat, cfg)
             except Exception as e:
                 log.warning("Telegram-Benachrichtigung fehlgeschlagen: %s", e)
 
@@ -1426,7 +1448,7 @@ async def cmd_refetch():
             if score >= score_schwelle:
                 treffer += 1
                 try:
-                    await sende_benachrichtigung(inserat, provider_name)
+                    await sende_benachrichtigung(inserat, cfg)
                 except Exception as e:
                     log.warning("Telegram-Benachrichtigung fehlgeschlagen: %s", e)
 

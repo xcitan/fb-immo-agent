@@ -31,6 +31,11 @@ score_schwelle            = 4     # ab wann Telegram-Benachrichtigung (1–10)
 pause_zwischen_inseraten  = 2     # Sekunden zwischen LLM-Anfragen
 
 
+# ── Währung ───────────────────────────────────
+[waehrung]
+php_pro_eur = 65.0   # Umrechnungskurs für die €-Angabe in Telegram (manuell pflegen)
+
+
 # ── Scraper ───────────────────────────────────
 [scraper]
 scroll_schritte  = 4      # wie oft die Seite nach unten gescrollt wird
