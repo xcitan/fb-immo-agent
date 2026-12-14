@@ -26,7 +26,7 @@ model = "gpt-4o-mini"
 
 # ── Agent-Verhalten ───────────────────────────
 [agent]
-interval_minuten          = 30    # wie oft der Agent läuft
+interval_minuten          = 60    # wie oft der Agent läuft
 score_schwelle            = 4     # ab wann Telegram-Benachrichtigung (1–10)
 pause_zwischen_inseraten  = 2     # Sekunden zwischen LLM-Anfragen
 

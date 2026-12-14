@@ -170,7 +170,7 @@ Ich suche eine Immobilie...
 
 [agent]
 score_schwelle = 7   # 1–10, höher = selektiver
-interval_minuten = 30
+interval_minuten = 60
 ```
 
 ---
